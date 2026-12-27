@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, ArrowUp } from "lucide-react";
 import { SERVICES_DATA } from "@/app/data/services";
+import { projects } from "@/app/data/project";
 import { RevealBlock } from "@/components/MotionPrimitives";
 
 export default function Footer() {
@@ -92,16 +93,16 @@ export default function Footer() {
                   All Case Studies
                 </Link>
               </li>
-              <li>
-                <Link href="/case-studies/pureclay" className="hover:text-[#bff747] transition-colors inline-block py-1">
-                  Pure Clay Commerce
-                </Link>
-              </li>
-              <li>
-                <Link href="/case-studies/timexperts" className="hover:text-[#bff747] transition-colors inline-block py-1">
-                  TimeXperts B2B
-                </Link>
-              </li>
+              {projects.map((project) => (
+                <li key={project.slug}>
+                  <Link
+                    href={`/case-studies/${project.slug}`}
+                    className="hover:text-[#bff747] transition-colors inline-block py-1"
+                  >
+                    {project.title.trim()}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 

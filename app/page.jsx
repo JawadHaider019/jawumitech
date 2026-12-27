@@ -1,33 +1,38 @@
 export const metadata = {
-  title: "Custom Software, Web & Mobile App Development Company | Jawumitech",
+  title: "Productized Design, SaaS, CRM, ERP & E-Commerce | Jawumitech",
   description:
-    "We design and build custom software, business websites, and mobile apps for growing companies. Reasonable pricing, clear timelines, dedicated developers.",
+    "We design and engineer e-commerce, SaaS MVPs (4–8 wks), custom CRM/ERP systems (4–10 wks), brand UI/UX, and dedicated engineering pods for growth-stage companies worldwide.",
+  alternates: {
+    canonical: "https://Jawumitech.com",
+  },
+  openGraph: {
+    title: "Productized Design, SaaS, CRM, ERP & E-Commerce | Jawumitech",
+    description:
+      "We design and engineer e-commerce ($1K–$50K), SaaS MVPs (4–8 wks), custom CRM/ERP systems (4–10 wks), and dedicated engineering pods.",
+    url: "https://Jawumitech.com",
+  },
 };
 
-import ProcessSection from "@/components/process";
-import ServicesSection from "@/components/servicessection";
-import FAQSection from "@/components/FAQ";
-import Testimonials from "@/components/testimonial";
-import WhyChooseUs from "@/components/whyus";
 import Hero from "@/components/Hero";
-import Partners from "@/components/Partners";
-import Marquee from "@/components/Marquee";
-import { AboutSection } from "@/components/about";
 import CaseStudies from "@/components/casestudies";
+import OfferLadder from "@/components/OfferLadder";
+import ServicesSection from "@/components/servicessection";
+import WhyChooseUs from "@/components/whyus";
+import LimeBand from "@/components/LimeBand";
+import Testimonials from "@/components/testimonial";
+import FAQSection from "@/components/FAQ";
 import ScrollToTop from "@/components/ScrollToTop";
 
 export default function Home() {
   return (
     <>
       <Hero />
-      <Partners />
-      <AboutSection />
       <CaseStudies />
+      <OfferLadder />
       <ServicesSection />
-      <ProcessSection />
       <WhyChooseUs />
+      <LimeBand />
       <Testimonials />
-      <Marquee />
       <FAQSection />
       <ScrollToTop />
     </>

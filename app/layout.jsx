@@ -1,33 +1,39 @@
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
-import Footer from "@/components/footer";
-import { Navbar } from "@/components/navbar";
-import GlowingCursor from "@/components/GlowingCursor";
-import FloatingWhatsApp from "@/components/FloatingWhatsApp";
+import LayoutChrome from "@/components/LayoutChrome";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   display: "swap",
+  variable: "--font-sans",
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+  variable: "--font-mono",
 });
 
 export const metadata = {
   metadataBase: new URL("https://Jawumitech.com"),
   title: {
-    default: "Custom Software, Web & Mobile App Development Company | Jawumitech",
+    default: "Productized Engineering, SaaS, CRM & ERP Systems | Jawumitech",
     template: "%s | Jawumitech",
   },
   description:
-    "We design and build custom software, business websites, and mobile apps for growing companies. Reasonable pricing, clear timelines, dedicated developers.",
+    "We engineer revenue-critical web platforms, marketplaces, SaaS MVPs, mobile apps, custom CRMs, ERPs, and dedicated engineering pods for growth-stage companies worldwide.",
   keywords: [
-    "software development",
-    "web development",
+    "custom CRM development",
+    "custom ERP development",
+    "SaaS MVP engineering",
+    "e-commerce web development",
+    "marketplace development agency",
+    "dedicated engineering pods",
     "mobile app development",
-    "UI/UX design",
-    "custom software",
-    "business websites",
-    "IT consulting",
+    "brand identity and UI UX design",
   ],
   authors: [{ name: "Jawumitech" }],
   creator: "Jawumitech",
@@ -48,17 +54,24 @@ export const metadata = {
     locale: "en_US",
     url: "https://Jawumitech.com",
     siteName: "Jawumitech",
-    title: "Custom Software, Web & Mobile App Development Company | Jawumitech",
+    title: "Productized Design, SaaS, CRM, ERP & E-Commerce | Jawumitech",
     description:
-      "We design and build custom software, business websites, and mobile apps for growing companies. Reasonable pricing, clear timelines, dedicated developers.",
+      "We design and engineer revenue-critical web platforms, marketplaces, SaaS MVPs (4–8 wks), custom CRMs/ERPs (4–10 wks), and dedicated engineering pods.",
     images: [
       {
         url: "/og-image.jpg",
         width: 1200,
         height: 630,
-        alt: "Jawumitech - Business IT Solutions",
+        alt: "Jawumitech - Productized Design & Engineering Partner",
       },
     ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Productized Design, SaaS, CRM, ERP & E-Commerce | Jawumitech",
+    description:
+      "High-velocity web platforms, e-commerce ($1K–$50K), SaaS MVPs (4–8 wks), custom CRM/ERP (4–10 wks), and dedicated engineering pods.",
+    images: ["/og-image.jpg"],
   },
   alternates: {
     canonical: "https://Jawumitech.com",
@@ -134,54 +147,51 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "Organization",
+              "@type": ["Organization", "ProfessionalService"],
               name: "Jawumitech",
               description:
-                "Jawumitech provides client-focused IT solutions including web development, UI/UX design, software development, maintenance, and digital strategy.",
+                "Productized engineering partner building high-converting web platforms, marketplaces, SaaS MVPs, mobile apps, custom CRMs, ERPs, and dedicated engineering pods.",
               url: "https://Jawumitech.com",
               logo: "https://Jawumitech.com/logo.png",
               founder: {
                 "@type": "Person",
                 name: "Jawad Haider",
-                jobTitle: "Founder & Developer",
+                jobTitle: "Founder & CEO",
                 url: "https://Jawumitech.com/about",
               },
+              email: "jawumitech@gmail.com",
               contactPoint: {
                 "@type": "ContactPoint",
                 telephone: "+92-329-1927168",
-                contactType: "customer service",
-                areaServed: "Worldwide",
+                email: "jawumitech@gmail.com",
+                contactType: "sales",
+                areaServed: ["AE", "US", "GB", "Worldwide"],
                 availableLanguage: ["en", "ur"],
               },
               knowsAbout: [
-                "Web Development",
-                "UI/UX Design",
-                "Software Development",
-                "Maintenance & Support",
-                "Digital Strategy",
-                "E-commerce Solutions",
+                "Web Platforms & Marketplaces",
+                "SaaS MVP Engineering",
+                "Mobile App Development",
+                "Custom CRM & ERP Systems",
+                "Dedicated Engineering Pods",
+                "Brand Identity & UI/UX Design Systems",
               ],
               serviceType: [
-                "Web Development",
-                "UI/UX Design",
-                "Software Development",
-                "IT Maintenance & Support",
-                "Digital Strategy Consulting",
-                "Social Media Management",
+                "Web Platforms, Marketplaces & E-Commerce",
+                "SaaS MVPs & Mobile Applications",
+                "Custom CRM, ERP & Operations Systems",
+                "Dedicated Engineering Pods",
+                "Brand Identity & UI/UX Design Systems",
               ],
             }),
           }}
         />
       </head>
       <body
-        className={`${plusJakartaSans.className} antialiased bg-white text-slate-900`}
+        className={`${plusJakartaSans.variable} ${ibmPlexMono.variable} font-sans antialiased bg-[#050505] text-[#FDFDFD] selection:bg-[#bff747] selection:text-[#050505]`}
         suppressHydrationWarning
       >
-        <Navbar />
-        {children}
-        <GlowingCursor />
-        <FloatingWhatsApp />
-        <Footer />
+        <LayoutChrome>{children}</LayoutChrome>
       </body>
     </html>
   );

@@ -1,9 +1,12 @@
 export const metadata = {
-    title: "E-commerce & Web Development Case Studies | Jawumitech",
-    description:
-        "Explore Jawumitech's case studies of successful e-commerce stores, web applications, and digital solutions. See how we help brands scale globally.",
+  title: "Selected Work & ROI Case Studies",
+  description:
+    "Explore how Jawumitech engineers high-converting web platforms, marketplaces, SaaS products, and custom operations systems for growth-stage companies.",
+  alternates: {
+    canonical: "https://Jawumitech.com/case-studies",
+  },
 };
 
 export default function CaseStudiesLayout({ children }) {
-    return <>{children}</>;
+  return <>{children}</>;
 }

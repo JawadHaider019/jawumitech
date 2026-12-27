@@ -1,29 +1,81 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Mail, Phone, MapPin, Send } from "lucide-react";
+import { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { ArrowUpRight, CheckCircle2, Mail, Phone } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import emailjs from "@emailjs/browser";
-import Marquee from "@/components/Marquee";
-import Hero from "@/components/HeroSection";
+import { SERVICES_DATA } from "@/app/data/services";
 
-export default function Contact() {
+const BUDGET_TIERS = [
+  "$500 – $1,000 (Brand / UI/UX Starter)",
+  "$1,000 – $5,000 (Starter E-Commerce / Audit)",
+  "$5,000 – $15,000 (Growth E-Commerce / Web)",
+  "$15,000 – $30,000 (Marketplace / Mobile App)",
+  "$30,000 – $50,000 (SaaS MVP / Custom CRM & ERP)",
+  "$50,000+ (Enterprise Platform)",
+  "$5,000 – $15,000/mo (Dedicated Engineering Pod)",
+];
+
+const TIMELINES = [
+  "Immediate (Within 2 Weeks)",
+  "This Quarter (1–3 Months)",
+  "Planning Ahead (3+ Months)",
+];
+
+const REGIONS = ["UAE / Middle East", "United States / Canada", "United Kingdom / Europe", "Other"];
+
+function ContactQualifierForm() {
+  const searchParams = useSearchParams();
+  const tierParam = searchParams.get("tier");
+  const pillarParam = searchParams.get("pillar");
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    company: "",
+    region: "UAE / Middle East",
     projectType: "",
+    referenceUrl: "",
     budgetRange: "",
+    timeline: "Immediate (Within 2 Weeks)",
     message: "",
   });
+
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    // Initialize EmailJS
     emailjs.init("service_naa6wb7");
   }, []);
+
+  useEffect(() => {
+    if (tierParam === "audit") {
+      setFormData((prev) => ({
+        ...prev,
+        budgetRange: BUDGET_TIERS[1],
+      }));
+    } else if (tierParam === "pod") {
+      setFormData((prev) => ({
+        ...prev,
+        projectType: "Dedicated Engineering Pods",
+        budgetRange: BUDGET_TIERS[6],
+      }));
+    } else if (tierParam === "build") {
+      setFormData((prev) => ({
+        ...prev,
+        budgetRange: BUDGET_TIERS[4],
+      }));
+    }
+
+    if (pillarParam) {
+      const matched = SERVICES_DATA.find((s) => s.slug === pillarParam);
+      if (matched) {
+        setFormData((prev) => ({ ...prev, projectType: matched.title }));
+      }
+    }
+  }, [tierParam, pillarParam]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -37,16 +89,24 @@ export default function Contact() {
     setError("");
 
     try {
+      const fullBrief = [
+        `Company: ${formData.company || "Not provided"}`,
+        `Region: ${formData.region}`,
+        `Reference URL: ${formData.referenceUrl || "None provided"}`,
+        `Timeline: ${formData.timeline}`,
+        `Brief: ${formData.message}`,
+      ].join("\n");
+
       const templateParams = {
         from_name: formData.name,
         from_email: formData.email,
         project_type: formData.projectType,
         budget_range: formData.budgetRange,
-        message: formData.message,
+        message: fullBrief,
         name: formData.name,
         email: formData.email,
-        to_email: "support@jawumitech.com",
-        subject: `New Project Inquiry from ${formData.name}`,
+        to_email: "jawumitech@gmail.com",
+        subject: `[${formData.budgetRange || "Scope Inquiry"}] ${formData.name} — ${formData.projectType || "Jawumitech"}`,
         reply_to: formData.email,
         time: new Date().toLocaleString("en-US", {
           weekday: "long",
@@ -58,421 +118,336 @@ export default function Contact() {
         }),
       };
 
-      // Use the promise-based approach
-      await emailjs.send(
-        "service_naa6wb7",
-        "template_641x5ew",
-        templateParams,
-      );
+      const leadRes = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          source: "Contact Qualifier",
+          name: formData.name,
+          email: formData.email,
+          company: formData.company,
+          region: formData.region,
+          interest: formData.projectType,
+          budget: formData.budgetRange,
+          timeline: formData.timeline,
+          referenceUrl: formData.referenceUrl,
+          notes: formData.message,
+        }),
+      });
 
+      if (!leadRes.ok) {
+        throw new Error("Failed to save lead");
+      }
+
+      emailjs.send("service_naa6wb7", "template_641x5ew", templateParams).catch(() => {});
       setSubmitted(true);
       setFormData({
         name: "",
         email: "",
+        company: "",
+        region: "UAE / Middle East",
         projectType: "",
+        referenceUrl: "",
         budgetRange: "",
+        timeline: "Immediate (Within 2 Weeks)",
         message: "",
       });
-      setTimeout(() => setSubmitted(false), 5000);
-    } catch (error) {
-      if (error?.status) {
-        switch (error.status) {
-          case 400:
-            setError("Invalid request. Please check your form data.");
-            break;
-          case 403:
-            setError("Access denied. Please check your EmailJS credentials.");
-            break;
-          case 404:
-            setError("Service or template not found. Please check your IDs.");
-            break;
-          default:
-            setError(
-              `Failed to send message (Error ${error.status}). Please try again.`,
-            );
-        }
+    } catch (err) {
+      if (err?.status === 400) {
+        setError("Invalid request. Please check all required fields.");
+      } else if (err?.status === 403) {
+        setError("Access denied. Please contact us directly at jawumitech@gmail.com.");
       } else {
-        setError(
-          "Failed to send message. Please check your internet connection and try again.",
-        );
+        setError("Unable to send right now. Please email jawumitech@gmail.com or WhatsApp us directly.");
       }
     } finally {
       setLoading(false);
     }
   };
 
-  // Animation variants with proper typing
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.15,
-        when: "beforeChildren",
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: {
-      opacity: 0,
-      y: 30,
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.6,
-        ease: "easeOut",
-      },
-    },
-  };
-
-  const cardVariants = {
-    hidden: {
-      opacity: 0,
-      scale: 0.9,
-    },
-    visible: {
-      opacity: 1,
-      scale: 1,
-      transition: {
-        duration: 0.5,
-        ease: "easeOut",
-      },
-    },
-    hover: {
-      y: -5,
-      scale: 1.02,
-      transition: {
-        duration: 0.3,
-        ease: "easeOut",
-      },
-    },
-  };
-
-  const iconVariants = {
-    hover: {
-      scale: 1.1,
-      rotate: 5,
-      transition: {
-        duration: 0.2,
-        ease: "easeOut",
-      },
-    },
-  };
-
-  const formVariants = {
-    hidden: {
-      opacity: 0,
-      x: 50,
-    },
-    visible: {
-      opacity: 1,
-      x: 0,
-      transition: {
-        duration: 0.8,
-        ease: "easeOut",
-        delay: 0.3,
-      },
-    },
-  };
-
-  const buttonVariants = {
-    hover: {
-      scale: 1.05,
-      boxShadow: "0 10px 30px -10px rgba(191, 247, 71, 0.5)",
-      transition: {
-        duration: 0.3,
-        ease: "easeOut",
-      },
-    },
-    tap: {
-      scale: 0.95,
-    },
-  };
-
   return (
-    <main className="bg-white text-black min-h-screen">
-      <Hero title1="LET'S" title2="TALK" image="/HeroImage.webp" />
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      {/* Left: Qualification Info & Direct Channels */}
+      <div className="lg:col-span-5 space-y-8">
+        <div>
+          <span className="font-mono text-xs uppercase tracking-[0.12em] text-[#bff747] block mb-3">
+            01 / Scope Qualifier
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#FDFDFD] mb-4">
+            Tell us what you are building.
+          </h2>
+          <p className="text-neutral-400 text-sm sm:text-base leading-relaxed">
+            Every qualified inquiry is reviewed directly by our founding engineering lead within 24 hours. For urgent builds, reach out on WhatsApp after submitting.
+          </p>
+        </div>
 
-      <Marquee />
+        <div className="border-t border-neutral-800 pt-6 space-y-4">
+          <div className="border border-neutral-800 bg-[#0E1015] p-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <Mail className="w-5 h-5 text-[#bff747]" />
+              <div>
+                <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-neutral-400">
+                  Direct Email
+                </div>
+                <a
+                  href="mailto:jawumitech@gmail.com"
+                  className="text-sm sm:text-base font-medium text-[#FDFDFD] hover:text-[#bff747]"
+                >
+                  jawumitech@gmail.com
+                </a>
+              </div>
+            </div>
+          </div>
 
-      {/* Contact Section */}
-      <motion.section
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, margin: "-100px" }}
-        variants={containerVariants}
-        className="py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto"
-      >
-        <div className="grid lg:grid-cols-2 gap-12">
-          {/* Calendly Column */}
-          <motion.div variants={itemVariants} className="h-[600px] lg:h-full">
-            <iframe
-              src="https://calendly.com/jawadhaider-jawumitech/30min"
-              width="100%"
-              height="100%"
-              frameBorder="0"
-              className="rounded-xl border border-gray-200 shadow-sm"
-            ></iframe>
-          </motion.div>
+          <div className="border border-neutral-800 bg-[#0E1015] p-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <FaWhatsapp className="w-5 h-5 text-[#bff747]" />
+              <div>
+                <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-neutral-400">
+                  Executive WhatsApp (Direct)
+                </div>
+                <a
+                  href="https://wa.me/923291927168"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm sm:text-base font-medium text-[#FDFDFD] hover:text-[#bff747]"
+                >
+                  +92 329 1927168
+                </a>
+              </div>
+            </div>
+            <ArrowUpRight className="w-4 h-4 text-neutral-500" />
+          </div>
 
-          {/* Contact Form */}
-          <motion.div
-            variants={formVariants}
-            className="p-6 sm:p-8 bg-gray-50 border border-gray-200 rounded-xl shadow-sm"
-          >
-            <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="border border-neutral-800 bg-[#0E1015] p-5 flex items-center gap-3">
+            <Phone className="w-5 h-5 text-[#bff747]" />
+            <div>
+              <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-neutral-400">
+                Response SLA
+              </div>
+              <div className="text-sm sm:text-base font-medium text-[#FDFDFD]">
+                Under 24 Hours (Mon–Sat)
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-              <motion.div variants={itemVariants}>
-                <label className="block text-sm font-semibold mb-3 text-gray-900">
-                  Name
+      {/* Right: High-Ticket Qualifier Form */}
+      <div className="lg:col-span-7 border border-neutral-800 bg-[#0E1015] p-6 sm:p-10">
+        {submitted ? (
+          <div className="py-12 text-center space-y-4">
+            <CheckCircle2 className="w-12 h-12 text-[#bff747] mx-auto" />
+            <h3 className="text-2xl font-bold text-[#FDFDFD]">
+              Scope Brief Received
+            </h3>
+            <p className="text-neutral-400 max-w-md mx-auto text-sm sm:text-base">
+              Our lead architect will review your requirements and reply within 24 hours with proposed next steps.
+            </p>
+            <button
+              type="button"
+              onClick={() => setSubmitted(false)}
+              className="mt-4 px-6 py-3 border border-neutral-700 font-mono text-xs uppercase tracking-[0.08em] text-[#FDFDFD] hover:border-[#bff747] cursor-pointer"
+            >
+              Submit Another Inquiry
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label className="block font-mono text-xs uppercase tracking-[0.1em] text-neutral-400 mb-2">
+                  Your Name *
                 </label>
                 <input
                   type="text"
                   name="name"
+                  required
                   value={formData.name}
                   onChange={handleChange}
-                  required
-                  className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:border-black focus:outline-none transition-colors text-gray-900 placeholder-gray-400"
-                  placeholder="Your name"
+                  placeholder="Ahmed Al-Mansoor / Alex Rivera"
+                  className="w-full bg-[#050505] border border-neutral-700 px-4 py-3 text-sm text-[#FDFDFD] focus:border-[#bff747] focus:outline-none"
                 />
-              </motion.div>
-
-              <motion.div variants={itemVariants}>
-                <label className="block text-sm font-semibold mb-3 text-gray-900">
-                  Email
+              </div>
+              <div>
+                <label className="block font-mono text-xs uppercase tracking-[0.1em] text-neutral-400 mb-2">
+                  Work Email *
                 </label>
                 <input
                   type="email"
                   name="email"
+                  required
                   value={formData.email}
                   onChange={handleChange}
-                  required
-                  className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:border-black focus:outline-none transition-colors text-gray-900 placeholder-gray-400"
-                  placeholder="your@email.com"
+                  placeholder="founder@company.com"
+                  className="w-full bg-[#050505] border border-neutral-700 px-4 py-3 text-sm text-[#FDFDFD] focus:border-[#bff747] focus:outline-none"
                 />
-              </motion.div>
+              </div>
+            </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label className="block font-mono text-xs uppercase tracking-[0.1em] text-neutral-400 mb-2">
+                  Company / Brand
+                </label>
+                <input
+                  type="text"
+                  name="company"
+                  value={formData.company}
+                  onChange={handleChange}
+                  placeholder="Company name or URL"
+                  className="w-full bg-[#050505] border border-neutral-700 px-4 py-3 text-sm text-[#FDFDFD] focus:border-[#bff747] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block font-mono text-xs uppercase tracking-[0.1em] text-neutral-400 mb-2">
+                  Region / Timezone *
+                </label>
+                <select
+                  name="region"
+                  value={formData.region}
+                  onChange={handleChange}
+                  className="w-full bg-[#050505] border border-neutral-700 px-4 py-3 text-sm text-[#FDFDFD] focus:border-[#bff747] focus:outline-none"
+                >
+                  {REGIONS.map((region) => (
+                    <option key={region} value={region}>
+                      {region}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-              <motion.div variants={itemVariants}>
-                <label className="block text-sm font-semibold mb-3 text-gray-900">
-                  Project Type
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label className="block font-mono text-xs uppercase tracking-[0.1em] text-neutral-400 mb-2">
+                  Service Pillar *
                 </label>
                 <select
                   name="projectType"
+                  required
                   value={formData.projectType}
                   onChange={handleChange}
-                  required
-                  className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:border-black focus:outline-none transition-colors text-gray-900 placeholder-gray-400 appearance-none"
+                  className="w-full bg-[#050505] border border-neutral-700 px-4 py-3 text-sm text-[#FDFDFD] focus:border-[#bff747] focus:outline-none"
                 >
-                  <option value="" disabled>Select Project Type</option>
-                  <option value="Web Development">Web Development</option>
-                  <option value="Mobile App">Mobile App</option>
-                  <option value="UI/UX Design">UI/UX Design</option>
-                  <option value="E-commerce">E-commerce</option>
-                  <option value="Software Development">Software Development</option>
-                  <option value="Other">Other</option>
+                  <option value="">Select a Pillar</option>
+                  {SERVICES_DATA.map((service) => (
+                    <option key={service.slug} value={service.title}>
+                      {service.shortTitle}
+                    </option>
+                  ))}
                 </select>
-              </motion.div>
-
-              <motion.div variants={itemVariants}>
-                <label className="block text-sm font-semibold mb-3 text-gray-900">
-                  Budget Range
+              </div>
+              <div>
+                <label className="block font-mono text-xs uppercase tracking-[0.1em] text-neutral-400 mb-2">
+                  Target Investment (USD) *
                 </label>
                 <select
                   name="budgetRange"
+                  required
                   value={formData.budgetRange}
                   onChange={handleChange}
-                  required
-                  className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:border-black focus:outline-none transition-colors text-gray-900 placeholder-gray-400 appearance-none"
+                  className="w-full bg-[#050505] border border-neutral-700 px-4 py-3 text-sm text-[#FDFDFD] focus:border-[#bff747] focus:outline-none"
                 >
-                  <option value="" disabled>Select Budget Range</option>
-                  <option value="<$1k">{"< $1k"}</option>
-                  <option value="$1k - $3k">$1k - $3k</option>
-                  <option value="$3k - $5k">$3k - $5k</option>
-                  <option value="$5k - $10k">$5k - $10k</option>
-                  <option value="$10k+">$10k+</option>
+                  <option value="">Select Budget Tier</option>
+                  {BUDGET_TIERS.map((tier) => (
+                    <option key={tier} value={tier}>
+                      {tier}
+                    </option>
+                  ))}
                 </select>
-              </motion.div>
+              </div>
+            </div>
 
-              <motion.div variants={itemVariants}>
-                <label className="block text-sm font-semibold mb-3 text-gray-900">
-                  Message
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label className="block font-mono text-xs uppercase tracking-[0.1em] text-neutral-400 mb-2">
+                  Target Launch Timeline
                 </label>
-                <textarea
-                  name="message"
-                  value={formData.message}
+                <select
+                  name="timeline"
+                  value={formData.timeline}
                   onChange={handleChange}
-                  required
-                  rows={5}
-                  className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:border-black focus:outline-none transition-colors text-gray-900 placeholder-gray-400 resize-none"
-                  placeholder="Tell us about your project..."
+                  className="w-full bg-[#050505] border border-neutral-700 px-4 py-3 text-sm text-[#FDFDFD] focus:border-[#bff747] focus:outline-none"
+                >
+                  {TIMELINES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-mono text-xs uppercase tracking-[0.1em] text-neutral-400 mb-2">
+                  Reference Link / Inspiration
+                </label>
+                <input
+                  type="text"
+                  name="referenceUrl"
+                  value={formData.referenceUrl}
+                  onChange={handleChange}
+                  placeholder="https://example.com"
+                  className="w-full bg-[#050505] border border-neutral-700 px-4 py-3 text-sm text-[#FDFDFD] focus:border-[#bff747] focus:outline-none"
                 />
-              </motion.div>
+              </div>
+            </div>
 
-              {error && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="p-4 bg-red-500/10 border border-red-500 rounded-lg text-red-600 text-center text-sm font-medium"
-                >
-                  {error}
-                </motion.div>
-              )}
+            <div>
+              <label className="block font-mono text-xs uppercase tracking-[0.1em] text-neutral-400 mb-2">
+                Project Goals &amp; Bottlenecks *
+              </label>
+              <textarea
+                name="message"
+                required
+                rows={4}
+                value={formData.message}
+                onChange={handleChange}
+                placeholder="Briefly describe what you're building or replacing, and what success looks like in 90 days..."
+                className="w-full bg-[#050505] border border-neutral-700 px-4 py-3 text-sm text-[#FDFDFD] focus:border-[#bff747] focus:outline-none resize-none"
+              />
+            </div>
 
-              <motion.button
-                variants={buttonVariants}
-                whileHover="hover"
-                whileTap="tap"
-                type="submit"
-                disabled={loading}
-                className="w-full py-4 bg-[#bff747] text-black font-bold rounded-lg transition-all flex items-center justify-center gap-3 group disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base border border-[#bff747] hover:bg-black hover:text-white"
-              >
-                {loading ? (
-                  <>
-                    <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
-                    Sending...
-                  </>
-                ) : (
-                  <>
-                    Send Message
-                    <Send
-                      size={18}
-                      className="group-hover:translate-x-1 transition-transform"
-                    />
-                  </>
-                )}
-              </motion.button>
+            {error && (
+              <div className="p-3 border border-red-500/50 bg-red-950/30 text-red-300 text-xs">
+                {error}
+              </div>
+            )}
 
-              {submitted && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="p-4 bg-green-50 border border-green-300 rounded-lg text-green-800 text-center font-medium text-sm"
-                >
-                  ✅ Thanks for reaching out! We'll get back to you soon.
-                </motion.div>
-              )}
-            </form>
-
-            <motion.div
-              variants={itemVariants}
-              className="mt-6 p-4 bg-white border border-gray-200 rounded-lg text-center"
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-4 px-6 bg-[#bff747] text-[#050505] font-mono text-xs font-semibold uppercase tracking-[0.08em] flex items-center justify-center gap-2 hover:bg-[#FDFDFD] transition-colors cursor-pointer disabled:opacity-60"
             >
-              <p className="text-sm text-gray-600">
-                Form not working?{" "}
-                <a
-                  href="mailto:support@jawumitech.com"
-                  className="text-black font-bold hover:underline transition-colors"
-                >
-                  Click here to email us directly
-                </a>
-              </p>
-            </motion.div>
-          </motion.div>
+              <span>{loading ? "Submitting Scope..." : "Submit Scope & Request Audit"}</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function Contact() {
+  return (
+    <section className="plane-ink py-16 sm:py-24 border-b border-neutral-800 font-sans">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[72px]">
+        <div className="border-b border-neutral-800 pb-12 mb-14 max-w-4xl">
+          <span className="font-mono text-xs uppercase tracking-[0.12em] text-[#bff747] block mb-4">
+            Start A Project
+          </span>
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-semibold uppercase tracking-[-0.05em] leading-[0.92] text-[#FDFDFD]">
+            Scope Your Build.
+          </h1>
+          <p className="text-neutral-300 text-base sm:text-lg mt-5 max-w-2xl">
+            Qualify your engagement in 60 seconds—whether you need a 2-week Strategy Audit, a fixed-scope platform build, or a Dedicated Engineering Pod.
+          </p>
         </div>
 
-        {/* Contact Cards Bottom Row */}
-        <div className="mt-16 md:mt-24">
-          <motion.div
-            variants={containerVariants}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
-          >
-            {/* Email Card */}
-            <motion.a
-              href="mailto:support@jawumitech.com"
-              variants={cardVariants}
-              whileHover="hover"
-              className="p-6 bg-gray-50 border border-gray-200 rounded-xl hover:border-gray-300 hover:shadow-md transition-all duration-300 block cursor-pointer"
-            >
-              <div className="flex items-start gap-4">
-                <motion.div
-                  variants={iconVariants}
-                  whileHover="hover"
-                  className="p-3 bg-[#bff747]/30 rounded-lg flex-shrink-0"
-                >
-                  <Mail size={24} className="text-black" />
-                </motion.div>
-                <div>
-                  <h3 className="font-semibold mb-2 text-gray-900">Email</h3>
-                  <p className="text-gray-600 hover:text-black transition-colors text-sm">support@jawumitech.com</p>
-                </div>
-              </div>
-            </motion.a>
-
-            {/* Phone Card */}
-            <motion.a
-              href="tel:+923291927168"
-              variants={cardVariants}
-              whileHover="hover"
-              className="p-6 bg-gray-50 border border-gray-200 rounded-xl hover:border-gray-300 hover:shadow-md transition-all duration-300 block cursor-pointer"
-            >
-              <div className="flex items-start gap-4">
-                <motion.div
-                  variants={iconVariants}
-                  whileHover="hover"
-                  className="p-3 bg-[#bff747]/30 rounded-lg flex-shrink-0"
-                >
-                  <Phone size={24} className="text-black" />
-                </motion.div>
-                <div>
-                  <h3 className="font-semibold mb-2 text-gray-900">Phone</h3>
-                  <p className="text-gray-600 hover:text-black transition-colors text-sm">+92 329 1927168</p>
-                </div>
-              </div>
-            </motion.a>
-
-            {/* WhatsApp Card */}
-            <motion.a
-              href="https://wa.me/923291927168"
-              target="_blank"
-              rel="noopener noreferrer"
-              variants={cardVariants}
-              whileHover="hover"
-              className="p-6 bg-gray-50 border border-gray-200 rounded-xl hover:border-gray-300 hover:shadow-md transition-all duration-300 block cursor-pointer"
-            >
-              <div className="flex items-start gap-4">
-                <motion.div
-                  variants={iconVariants}
-                  whileHover="hover"
-                  className="p-3 bg-[#bff747]/30 rounded-lg flex-shrink-0"
-                >
-                  <FaWhatsapp size={24} className="text-black" />
-                </motion.div>
-                <div>
-                  <h3 className="font-semibold mb-2 text-gray-900">WhatsApp</h3>
-                  <p className="text-gray-600 hover:text-black transition-colors text-sm">+92 329 1927168</p>
-                </div>
-              </div>
-            </motion.a>
-
-            {/* Location Card */}
-            <motion.div
-              variants={cardVariants}
-              whileHover="hover"
-              className="p-6 bg-gray-50 border border-gray-200 rounded-xl hover:border-gray-300 hover:shadow-md transition-all duration-300"
-            >
-              <div className="flex items-start gap-4">
-                <motion.div
-                  variants={iconVariants}
-                  whileHover="hover"
-                  className="p-3 bg-[#bff747]/30 rounded-lg flex-shrink-0"
-                >
-                  <MapPin size={24} className="text-black" />
-                </motion.div>
-                <div>
-                  <h3 className="font-semibold mb-2 text-gray-900">Location</h3>
-                  <p className="text-gray-600 text-sm">
-                    Remote - Serving Global Clients
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        </div>
-      </motion.section>
-    </main>
+        <Suspense fallback={<div className="text-neutral-400 font-mono text-xs">Loading scope form...</div>}>
+          <ContactQualifierForm />
+        </Suspense>
+      </div>
+    </section>
   );
 }

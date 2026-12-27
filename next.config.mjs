@@ -1,7 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   distDir: '.next_dev',
-  output: 'export',
   trailingSlash: true,
   images: {
     unoptimized: true,

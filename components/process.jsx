@@ -14,11 +14,11 @@ const ProcessSection = () => {
       {/* Content */}
       <div className="relative z-10 w-full">
         <LeftRight
-          badge="HOW IT WORKS"
-          title="Driving business growth and long-term success through a proven development process focused on performance, scalability, user experience, and real results."
+          badge="EXECUTION MODEL"
+          title="De-risked engineering sprints built to take you from strategy audit to scalable production—on time and on budget."
 
-          buttonText="Get Free Quote"
-          buttonLink="/contact"
+          buttonText="Book Strategy Audit"
+          buttonLink="/contact?tier=audit"
           sections={[
             {
               step: "01",

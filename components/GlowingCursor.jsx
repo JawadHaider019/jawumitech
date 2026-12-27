@@ -1,150 +1,138 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { motion, useMotionValue, useSpring, AnimatePresence } from "framer-motion";
 
-const GlowingCursor = () => {
-  const cursorRef = useRef(null);
-  const [isTouchDevice, setIsTouchDevice] = useState(true); // Start as true to avoid flash
+export default function GlowingCursor() {
+  const [enabled, setEnabled] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [cursorMode, setCursorMode] = useState("default"); // "default" | "link" | "view"
+  const [pressed, setPressed] = useState(false);
+
+  const mouseX = useMotionValue(-100);
+  const mouseY = useMotionValue(-100);
+
+  // Precision inner dot (fast)
+  const dotX = useSpring(mouseX, { stiffness: 900, damping: 45, mass: 0.2 });
+  const dotY = useSpring(mouseY, { stiffness: 900, damping: 45, mass: 0.2 });
+
+  // Trailing architectural reticle (smooth lag)
+  const ringX = useSpring(mouseX, { stiffness: 260, damping: 24, mass: 0.45 });
+  const ringY = useSpring(mouseY, { stiffness: 260, damping: 24, mass: 0.45 });
 
   useEffect(() => {
-    // Check if it's a touch device
-    const checkTouchDevice = () => {
-      return (
-        "ontouchstart" in window ||
-        navigator.maxTouchPoints > 0 ||
-        navigator.msMaxTouchPoints > 0
-      );
-    };
+    const isCoarse = window.matchMedia("(pointer: coarse)").matches;
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (isCoarse || prefersReduced) {
+      setEnabled(false);
+      return;
+    }
 
-    setIsTouchDevice(checkTouchDevice());
+    setEnabled(true);
 
-    if (isTouchDevice || !cursorRef.current) return;
+    const onMove = (e) => {
+      mouseX.set(e.clientX);
+      mouseY.set(e.clientY);
+      if (!visible) setVisible(true);
 
-    const moveCursor = (e) => {
-      if (cursorRef.current) {
-        cursorRef.current.style.left = e.clientX + "px";
-        cursorRef.current.style.top = e.clientY + "px";
-      }
-    };
-
-    const handleMouseDown = () => {
-      if (cursorRef.current) {
-        cursorRef.current.style.transform = "translate(-50%, -50%) scale(0.7)";
-        cursorRef.current.style.background =
-          "radial-gradient(circle, rgba(191,247,71,0.8) 0%, rgba(191,247,71,0.4) 50%, rgba(191,247,71,0.2) 70%, transparent 100%)";
-      }
-    };
-
-    const handleMouseUp = () => {
-      if (cursorRef.current) {
-        cursorRef.current.style.transform = "translate(-50%, -50%) scale(1)";
-        cursorRef.current.style.background =
-          "radial-gradient(circle, rgba(191,247,71,0.6) 0%, rgba(191,247,71,0.3) 50%, rgba(191,247,71,0.1) 70%, transparent 100%)";
-      }
-    };
-
-    // Handle hover effects on interactive elements
-    const handleMouseOver = (e) => {
       const target = e.target;
-      if (
-        target.tagName === "A" ||
-        target.tagName === "BUTTON" ||
-        target.onclick ||
-        target.classList.contains("cursor-hover")
-      ) {
-        if (cursorRef.current) {
-          cursorRef.current.style.width = "36px";
-          cursorRef.current.style.height = "36px";
-          cursorRef.current.style.background =
-            "radial-gradient(circle, rgba(191,247,71,0.9) 0%, rgba(191,247,71,0.5) 50%, rgba(191,247,71,0.2) 70%, transparent 100%)";
-          cursorRef.current.style.filter =
-            "blur(0.5px) drop-shadow(0 0 15px #bff747) drop-shadow(0 0 25px #bff747)";
-        }
+      if (!(target instanceof Element)) {
+        setCursorMode("default");
+        return;
+      }
+
+      if (target.closest('[data-cursor="view"]')) {
+        setCursorMode("view");
+      } else if (target.closest("a, button, input, select, textarea, [role='button']")) {
+        setCursorMode("link");
+      } else {
+        setCursorMode("default");
       }
     };
 
-    const handleMouseOut = (e) => {
-      const target = e.target;
-      if (
-        target.tagName === "A" ||
-        target.tagName === "BUTTON" ||
-        target.onclick ||
-        target.classList.contains("cursor-hover")
-      ) {
-        if (cursorRef.current) {
-          cursorRef.current.style.width = "32px";
-          cursorRef.current.style.height = "32px";
-          cursorRef.current.style.background =
-            "radial-gradient(circle, rgba(191,247,71,0.6) 0%, rgba(191,247,71,0.3) 50%, rgba(191,247,71,0.1) 70%, transparent 100%)";
-          cursorRef.current.style.filter =
-            "blur(0.5px) drop-shadow(0 0 10px #bff747) drop-shadow(0 0 20px #bff747)";
-        }
-      }
-    };
+    const onLeave = () => setVisible(false);
+    const onEnter = () => setVisible(true);
+    const onDown = () => setPressed(true);
+    const onUp = () => setPressed(false);
 
-    document.addEventListener("mousemove", moveCursor);
-    document.addEventListener("mousedown", handleMouseDown);
-    document.addEventListener("mouseup", handleMouseUp);
-    document.addEventListener("mouseover", handleMouseOver);
-    document.addEventListener("mouseout", handleMouseOut);
-    document.body.style.cursor = "none";
+    window.addEventListener("mousemove", onMove, { passive: true });
+    document.addEventListener("mouseleave", onLeave);
+    document.addEventListener("mouseenter", onEnter);
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("mouseup", onUp);
 
     return () => {
-      document.removeEventListener("mousemove", moveCursor);
-      document.removeEventListener("mousedown", handleMouseDown);
-      document.removeEventListener("mouseup", handleMouseUp);
-      document.removeEventListener("mouseover", handleMouseOver);
-      document.removeEventListener("mouseout", handleMouseOut);
-      document.body.style.cursor = "auto";
+      window.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseleave", onLeave);
+      document.removeEventListener("mouseenter", onEnter);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("mouseup", onUp);
     };
-  }, [isTouchDevice]);
+  }, [mouseX, mouseY, visible]);
 
-  // Don't render anything on touch devices
-  if (isTouchDevice) {
-    return null;
-  }
+  if (!enabled || !visible) return null;
+
+  const isView = cursorMode === "view";
+  const isLink = cursorMode === "link";
 
   return (
     <>
-      <div
-        ref={cursorRef}
-        className="fixed pointer-events-none z-[9999] rounded-full mix-blend-difference transition-all duration-200 ease-out"
+      {/* Outer Kinetic Frame */}
+      <motion.div
+        aria-hidden="true"
+        className="fixed top-0 left-0 pointer-events-none z-[9999] hidden md:flex items-center justify-center"
         style={{
-          width: "32px",
-          height: "32px",
-          background:
-            "radial-gradient(circle, rgba(191,247,71,0.6) 0%, rgba(191,247,71,0.3) 50%, rgba(191,247,71,0.1) 70%, transparent 100%)",
-          border: "none",
-          filter:
-            "blur(0.5px) drop-shadow(0 0 10px #bff747) drop-shadow(0 0 20px #bff747)",
-          left: "0px",
-          top: "0px",
-          transform: "translate(-50%, -50%)",
+          x: ringX,
+          y: ringY,
+          translateX: "-50%",
+          translateY: "-50%",
         }}
-      />
+      >
+        <motion.div
+          animate={{
+            width: isView ? 82 : isLink ? 48 : 32,
+            height: isView ? 32 : isLink ? 48 : 32,
+            rotate: isLink && !isView ? 45 : 0,
+            scale: pressed ? 0.82 : 1,
+            backgroundColor: isView ? "#bff747" : "rgba(191, 247, 71, 0)",
+            borderColor: isView ? "#bff747" : isLink ? "#bff747" : "rgba(191, 247, 71, 0.65)",
+          }}
+          transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+          className="border flex items-center justify-center mix-blend-difference"
+        >
+          <AnimatePresence>
+            {isView && (
+              <motion.span
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.85 }}
+                transition={{ duration: 0.15 }}
+                className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#050505]"
+              >
+                VIEW ↗
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      </motion.div>
 
-      <style jsx global>{`
-        /* Only apply cursor none on non-touch devices */
-        @media (hover: hover) and (pointer: fine) {
-          * {
-            cursor: none !important;
-          }
-        }
-
-        /* Ensure touch devices have normal cursor */
-        @media (hover: none) and (pointer: coarse) {
-          * {
-            cursor: auto !important;
-          }
-        }
-
-        /* Smooth scrolling for better cursor experience */
-        html {
-          scroll-behavior: smooth;
-        }
-      `}</style>
+      {/* Inner Precision Dot */}
+      {!isView && (
+        <motion.div
+          aria-hidden="true"
+          className="fixed top-0 left-0 pointer-events-none z-[9999] hidden md:block w-1.5 h-1.5 bg-[#bff747] mix-blend-difference"
+          style={{
+            x: dotX,
+            y: dotY,
+            translateX: "-50%",
+            translateY: "-50%",
+          }}
+          animate={{
+            scale: pressed ? 1.8 : isLink ? 0.5 : 1,
+          }}
+          transition={{ duration: 0.15 }}
+        />
+      )}
     </>
   );
-};
-
-export default GlowingCursor;
+}

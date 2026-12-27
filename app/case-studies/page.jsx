@@ -1,215 +1,92 @@
-"use client";
-
-import { useRef } from "react";
-import { motion, useInView } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
-import Marquee from "@/components/Marquee";
-import Hero from "@/components/HeroSection";
-import Image from "next/image";
 import Link from "next/link";
-import { getAllProjects } from "../data/project";
+import Image from "next/image";
+import { ArrowUpRight } from "lucide-react";
+import { getAllProjects } from "@/app/data/project";
+import OfferLadder from "@/components/OfferLadder";
+import LimeBand from "@/components/LimeBand";
+import CaseStudyMockup from "@/components/CaseStudyMockup";
 
-export default function Portfolio() {
-  const sectionRef = useRef(null);
-  const headerRef = useRef(null);
-  const cardsContainerRef = useRef(null);
-
-  const isSectionInView = useInView(sectionRef, {
-    once: true,
-    margin: "-100px",
-  });
-  const isHeaderInView = useInView(headerRef, { once: true, margin: "-50px" });
-  const isCardsContainerInView = useInView(cardsContainerRef, {
-    once: true,
-    margin: "-50px",
-  });
-
+export default function CaseStudiesPage() {
   const projects = getAllProjects();
 
-  // Animation variants with proper typing
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.08,
-        when: "beforeChildren",
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: {
-      opacity: 0,
-      y: 30,
-      scale: 0.98,
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      transition: {
-        duration: 0.4,
-        ease: [0.25, 0.46, 0.45, 0.94],
-      },
-    },
-  };
-
-  const headerVariants = {
-    hidden: {
-      opacity: 0,
-      y: 25,
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.5,
-        ease: "easeOut",
-      },
-    },
-  };
-
-  const backgroundVariants = {
-    hidden: {
-      scale: 0.8,
-      opacity: 0,
-    },
-    visible: {
-      scale: 1,
-      opacity: 1,
-      transition: {
-        duration: 0.8,
-        ease: "easeOut",
-      },
-    },
-  };
-
-  const imageHoverVariants = {
-    hover: {
-      scale: 1.03,
-      transition: {
-        duration: 0.3,
-        ease: "easeOut",
-      },
-    },
-  };
-
-  const linkHoverVariants = {
-    hover: {
-      x: 3,
-      transition: {
-        duration: 0.15,
-        ease: "easeOut",
-      },
-    },
-  };
-
   return (
-    <main className="bg-black min-h-screen">
-      <Hero title1="CASE" title2=" STUDIES" image="/HeroImage.webp" />
-
-      <Marquee />
-
-      {/* Case Studies Section */}
-      <section
-        ref={sectionRef}
-        className="bg-white text-black relative overflow-hidden py-12 sm:py-16 lg:py-20"
-      >
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Header Section */}
-          <motion.div
-            ref={headerRef}
-            variants={headerVariants}
-            initial="hidden"
-            animate={isHeaderInView ? "visible" : "hidden"}
-            className="text-center mb-12 sm:mb-16"
-          >
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-semibold mb-4 sm:mb-6 text-black">
-              Featured Projects
-            </h2>
-            <p className="max-w-2xl mx-auto text-gray-600 text-lg">
-              Explore our latest case studies and digital experiences built for growing brands.
-            </p>
-          </motion.div>
-
-          {/* Projects Grid */}
-          <motion.div
-            ref={cardsContainerRef}
-            variants={containerVariants}
-            initial="hidden"
-            animate={isCardsContainerInView ? "visible" : "hidden"}
-            className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 items-center"
-          >
-            {projects.map((project, index) => (
-              <motion.div
-                key={project.id}
-                variants={itemVariants}
-                whileHover="hover"
-                className="group h-full flex"
-                whileTap={{ scale: 0.98 }}
-              >
-                {/* Card as Link - Now linking to case study page */}
-                <Link
-                  href={`/case-studies/${project.slug}`}
-                  className="relative bg-gray-50 rounded-xl sm:rounded-2xl border border-gray-200 hover:border-gray-300 transition-all duration-300 overflow-hidden hover:shadow-xl flex flex-col w-full group"
-                >
-                  {/* Image Section */}
-                  <div className="relative h-40 sm:h-48 lg:h-52 overflow-hidden flex-shrink-0">
-                    <motion.div
-                      variants={imageHoverVariants}
-                      className="w-full h-full"
-                    >
-                      <Image
-                        src={project.image}
-                        alt={project.title}
-                        fill
-                        className="object-cover"
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        priority={index < 3}
-                      />
-                    </motion.div>
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-
-                    {/* Category Badge */}
-                    <div className="absolute top-3 left-3">
-                      <span className="px-2 py-1 bg-[#bff747] text-black text-xs font-semibold rounded">
-                        {project.category}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Content Section */}
-                  <div className="flex flex-col flex-grow gap-3 p-4 sm:p-6 lg:p-6">
-                    <h3 className="text-lg sm:text-xl lg:text-xl font-bold text-gray-900 group-hover:text-black transition-colors duration-200">
-                      {project.title}
-                    </h3>
-                    <p className="text-gray-600 text-xs sm:text-sm lg:text-sm leading-relaxed flex-grow">
-                      {project.description}
-                    </p>
-
-                    <div className="mt-auto pt-3 flex items-center justify-between">
-                      <motion.div whileHover="hover">
-                        <div className="group/btn inline-flex items-center gap-2 px-1 py-2 bg-transparent text-black transition-all duration-200">
-                          <span className="font-semibold text-xs sm:text-sm lg:text-sm">
-                            View Case Study
-                          </span>
-                          <motion.span
-                            variants={linkHoverVariants}
-                            className="inline-flex"
-                          >
-                            <ArrowUpRight className="w-3 h-3 sm:w-4 sm:h-4" />
-                          </motion.span>
-                        </div>
-                      </motion.div>
-                    </div>
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
-          </motion.div>
+    <>
+      {/* Hero Header (Ink) */}
+      <section className="plane-ink pt-16 sm:pt-24 pb-14 border-b border-neutral-800 font-sans">
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[72px]">
+          <span className="font-mono text-xs uppercase tracking-[0.12em] text-[#bff747] block mb-4">
+            Selected Work
+          </span>
+          <h1 className="text-4xl sm:text-6xl lg:text-8xl font-semibold uppercase tracking-[-0.05em] leading-[0.92] text-[#FDFDFD] max-w-5xl">
+            Built For Revenue. Zero Templates.
+          </h1>
+          <p className="text-lg sm:text-xl text-neutral-300 max-w-2xl mt-6 leading-relaxed">
+            Production web platforms, e-commerce engines, marketplaces, and custom operations systems shipped for real businesses.
+          </p>
         </div>
       </section>
-    </main>
+
+      {/* Full Equal-Card Work Grid (Ink) */}
+      <section className="plane-ink py-20 sm:py-24 border-b border-neutral-800 font-sans">
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[72px]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-14 items-stretch">
+            {projects.map((project, idx) => {
+              return (
+                <Link
+                  key={project.slug}
+                  href={`/case-studies/${project.slug}`}
+                  className="group flex flex-col"
+                >
+                  <div className="relative border border-neutral-800 bg-[#050505] overflow-hidden aspect-[16/10] group-hover:border-[#bff747]/70 transition-colors duration-200">
+                    {project.isFlatStudio ? (
+                      <Image
+                        src={project.image}
+                        alt={project.title.trim()}
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 55vw"
+                        className="object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <CaseStudyMockup
+                        src={project.image}
+                        alt={project.title.trim()}
+                        urlLabel={`${project.title.trim()} · ${project.category}`}
+                        isMobile={project.category?.toLowerCase().includes("mobile")}
+                        sizes="(max-width: 1024px) 100vw, 55vw"
+                      />
+                    )}
+                    {!project.isFlatStudio && (
+                      <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2 z-20">
+                        <span className="bg-[#050505]/90 border border-neutral-800 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-[#bff747]">
+                          0{idx + 1} / {project.category}
+                        </span>
+                        <span className="w-10 h-10 bg-[#050505]/90 border border-neutral-800 flex items-center justify-center text-[#FDFDFD] group-hover:bg-[#bff747] group-hover:text-[#050505] group-hover:border-[#bff747] transition-colors duration-200">
+                          <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-4 border-b border-neutral-800 py-4 mt-2">
+                    <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#FDFDFD] group-hover:text-[#bff747] transition-colors">
+                      {project.title.trim()}
+                    </h2>
+                    <span className="font-mono text-xs uppercase tracking-[0.08em] text-neutral-400">
+                      {project.year} · {project.technologies?.slice(0, 3).join(" / ")}
+                    </span>
+                  </div>
+                  <p className="text-sm text-neutral-400 leading-relaxed mt-3">
+                    {project.description}
+                  </p>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <OfferLadder />
+      <LimeBand />
+    </>
   );
 }

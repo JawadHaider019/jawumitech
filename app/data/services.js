@@ -152,7 +152,7 @@ export const SERVICES_DATA = [
       { label: "Accessibility", value: "WCAG AA" },
     ],
     technologies: ["Figma", "Design Systems", "Brand Identity", "Prototyping", "UX Research"],
-    relatedCaseStudySlug: "united-mercy",
+    relatedCaseStudySlug: "pulseshift",
   },
 ];
 
